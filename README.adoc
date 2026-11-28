@@ -2,3 +2,62 @@
 
 Eine Spielhalle im Miniaturformat unter einer Glasglocke: ein spielbarer Mini-Automat vor einer Ziegelwand mit Leuchtschrift.
 Dieses Repository hält Maße, Entwurf, Druckteile und Entscheidungen des Projekts fest.
+
+Die Projektseite steht unter https://rdmueller.github.io/arcade-diorama/.
+
+image::src/docs/images/vorschau-gesamt.png[Vorschau des Dioramas,width=600]
+
+Das Bild ist eine Konzept-Vorschau, kein Foto.
+Wand und Automat sind gebaut, Sockel, Deckel und Licht sind Entwurf.
+
+== Aufbau des Repositorys
+
+[cols="1,3"]
+|===
+| Ordner | Inhalt
+
+| `src/docs/`
+| Die Dokumentation als AsciiDoc. Daraus entsteht die Projektseite.
+
+| `src/site/`
+| Die Startseite der Projektseite.
+
+| `druck/`
+| Druckteile als OpenSCAD-Quelle und STL. Bisher der Testring für die Glasmaße.
+
+| `entwurf/`
+| Die 3D-Vorschau: Skripte, die Wand und Automat aus den Originalmodellen aufbereiten, und die Szene.
+|===
+
+== Die Projektseite bauen
+
+Die Seite entsteht mit https://doctoolchain.org[docToolchain] in Version 4.
+Diese Version ist noch nicht veröffentlicht.
+Der Wrapper `dtcw4` installiert deshalb den aktuellen Stand des Branches `main-4.x`.
+Nötig sind Git und Java 17, 21 oder 25.
+
+[source,bash]
+----
+./dtcw4 local install doctoolchain
+./dtcw4 local generateSite
+----
+
+Das Ergebnis liegt in `build/microsite/output/`.
+Für das Diagramm auf der Seite „Elektrik“ braucht PlantUML zusätzlich Graphviz.
+
+Bei jedem Push auf `main` baut ein GitHub-Workflow die Seite und veröffentlicht sie auf GitHub Pages.
+Dafür muss in den Einstellungen des Repositorys unter „Pages“ als Quelle „GitHub Actions“ gewählt sein.
+
+== Die Vorschau bauen
+
+Wie die Bilder entstehen, beschreibt link:entwurf/README.adoc[entwurf/README.adoc].
+
+== Fremde Modelle
+
+Wand und Automat stammen von Tinkercad:
+
+* https://www.tinkercad.com/things/hORPZeBZSxi-arcade-wall[Arcade Wall]
+* https://www.tinkercad.com/things/5Ux6aG3NIyX-mini-arcade-3[Mini Arcade 3]
+
+Ihre Lizenzen ließen sich nicht prüfen.
+Die Modelle und daraus erzeugte Geometrie liegen deshalb nicht in diesem Repository.

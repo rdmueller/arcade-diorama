@@ -1,0 +1,63 @@
+:filename: 40_entscheidungen/20_offene-fragen.adoc
+
+== Was noch offen ist
+
+Diese Fragen halten den Bau auf oder verändern den Entwurf.
+Jede nennt, wofür die Antwort gebraucht wird.
+
+=== Messen und ausprobieren
+
+[cols="4,4"]
+|===
+| Frage | Wofür
+
+| Welche Maße und welchen Typ haben die zwei RGB-LED-Ringe?
+| Der Sockel lässt sich ohne sie nicht konstruieren. Vom Typ hängt ab, welche LEDs dazugekauft werden.
+
+| Wie viel Strom zieht jeder der zwei LED-Fäden an den Batterien?
+| Daraus ergeben sich die Vorwiderstände.
+
+| Passt der Testring? Klemmt oder wackelt A, B oder C?
+| Danach steht das Spiel für Sockel und Deckel fest.
+
+| Wie dick ist der Glasboden, und ist er innen eben?
+| Davon hängt ab, wie der Deckel aufliegt und wie viel Licht durchkommt.
+
+| Graviert der Cricut Maker 4 das Acryl sauber genug?
+| Davon hängt die Leuchtreklame ab.
+|===
+
+=== Entscheiden
+
+[cols="4,4"]
+|===
+| Frage | Wofür
+
+| Darf ein Kabel den Batteriehalter auf der Rückseite der Wand ersetzen?
+| Nur dann kann der ESP32 den Schriftzug schalten und flackern lassen.
+
+| Wie bekommt der Automat seinen Strom: Akku im Inneren oder Kabel? Wo sitzt die Buchse?
+| Davon hängt ab, ob ein Kabel durch den Boden zum Automaten führt.
+
+| Sollen Aliens und Standplatz des Automaten verschoben werden, damit Schriftzug und Pixelfigur frei bleiben?
+| Die Lage des Aliens im Glas legt fest, wo die zwei Hälften kleben.
+
+| Welche Teile des Entwurfs entfallen?
+| Schaufensterzeile, Pixelspur und einzelne Aliens sind entbehrlich.
+
+| WLED oder eigene Firmware?
+| Für die Choreografie beim Einschalten kann eigene Firmware nötig sein.
+|===
+
+=== Klären
+
+[cols="4,4"]
+|===
+| Frage | Wofür
+
+| Unter welchen Lizenzen stehen die beiden Tinkercad-Modelle?
+| Erst dann dürfen Modelle oder daraus erzeugte Geometrie ins Repository.
+
+| Unter welcher Lizenz stehen die eigenen Inhalte dieses Repositorys?
+| Bisher gibt es keine Lizenzdatei.
+|===

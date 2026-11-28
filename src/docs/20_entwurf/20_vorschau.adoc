@@ -1,0 +1,81 @@
+:filename: 20_entwurf/20_vorschau.adoc
+
+== Die Vorschau entsteht aus den echten Modellen
+
+Die Bilder auf diesen Seiten sind gerendert, nicht fotografiert.
+Wand und Automat darin stammen aus den Originalmodellen und stimmen in den Maßen.
+Sockel, Deckel, Rückfassade und Aliens sind im Code der Szene nur skizziert.
+
+Die Quellen liegen im Ordner `entwurf/` des Repositorys.
+
+=== Zwei Skripte bereiten die Modelle auf
+
+Die Originalmodelle sind Exporte aus Tinkercad im Format OBJ.
+Sie liegen nicht im Repository, siehe xref:../10_projekt/20_bestand.adoc[Bestand und Maße].
+Wer die Vorschau nachbauen will, lädt beide Modelle selbst herunter.
+
+[cols="2,3,3"]
+|===
+| Skript | Eingabe | Ergebnis
+
+| `schriftzug_extrahieren.py`
+| Export der Wand
+| Rinnenwände, Rinnenboden und ein Leuchtkörper für den Schriftzug
+
+| `automat_zusammensetzen.py`
+| Export des Automaten
+| Der zusammengesetzte Automat mit Farben und der Lage des Bildschirmfensters
+|===
+
+Die Ziegel der Wand zeichnet die Szene selbst, mit dem Raster aus dem Modell und der Bemalung vom Foto.
+
+=== Der Automat wird an seinen Knicklinien gefaltet
+
+Im Export liegen die Teile des Automaten so, wie sie gedruckt werden.
+Die beiden Seitenteile stehen schon in Einbaulage.
+Front und Rückwand sind flache Streifen mit dünnen Knicklinien.
+
+Der Frontstreifen ist 155,4 lang und hat acht Abschnitte:
+
+[cols="1,2,1"]
+|===
+| Nr. | Abschnitt | Länge
+
+| 1 | Boden | 32,0
+| 2 | untere Front mit Münztür | 44,5
+| 3 | Unterseite des Bedienpults | 4,5
+| 4 | Stirnseite des Bedienpults | 7,5
+| 5 | geneigte Fläche mit Bildschirm, Joystick und Tasten | 31,5
+| 6 | Unterseite des Schriftfelds | 11,0
+| 7 | Schriftfeld „ARCADE“ | 10,0
+| 8 | Dach, vorderer Teil | 14,2
+|===
+
+Die Rückwand ist 97,1 lang.
+Sie läuft gerade nach oben und knickt 16 vor ihrem Ende aufs Dach.
+
+Das Skript teilt alle Dreiecke an den Knicklinien und dreht jeden Abschnitt in seine Lage.
+Die Außenhaut liegt dabei 1,8 hinter der Kante der Seitenteile.
+Die Längen der Abschnitte stammen aus dem Modell, die Lage der Ecken ist daraus und aus dem Umriss der Seitenteile gerechnet.
+
+=== So baust du die Vorschau nach
+
+[source,bash]
+----
+cd entwurf
+pip install numpy trimesh shapely mapbox-earcut
+python3 skripte/schriftzug_extrahieren.py modelle/wand/tinker.obj vorschau/erzeugt
+python3 skripte/automat_zusammensetzen.py modelle/automat/tinker.obj vorschau/erzeugt
+cd vorschau
+npm install
+node render.js hero front rueck dach automat solo
+----
+
+Die Bilder landen in `entwurf/vorschau/bilder/`.
+
+=== Die Vorschau ist eine Skizze, kein Bauplan
+
+* Sockel, Deckel und Rückfassade sind nur grob modelliert. Druckbare Teile entstehen getrennt in OpenSCAD.
+* Das Licht ist nach Augenmaß gesetzt und nicht physikalisch gerechnet.
+* Die Reliefs an den Seiten des Automaten sind unbemalt dargestellt. Wie sie am echten Automaten aussehen, ist nicht bekannt.
+* Der Hocker vor dem Automaten ist frei erfunden.

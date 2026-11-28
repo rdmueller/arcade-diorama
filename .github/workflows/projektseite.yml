@@ -1,0 +1,61 @@
+name: Projektseite
+
+# Baut die Projektseite mit docToolchain v4.
+# Bei einem Push auf main wird sie zusätzlich auf GitHub Pages veröffentlicht.
+# Voraussetzung: Settings > Pages > Source = "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: projektseite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Graphviz für PlantUML installieren
+        run: sudo apt-get update && sudo apt-get install -y graphviz
+
+      - name: docToolchain v4 installieren
+        run: ./dtcw4 local install doctoolchain
+
+      - name: Seite bauen
+        run: ./dtcw4 local generateSite
+        env:
+          DTC_HEADLESS: 'true'
+
+      - name: Prüfen, dass die Startseite entstanden ist
+        run: test -s build/microsite/output/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/microsite/output
+
+  veroeffentlichen:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,111 @@
+:filename: 20_entwurf/10_konzept.adoc
+
+== Das Glas wird zum Gebäude
+
+Der Entwurf macht aus dem Glaszylinder ein kleines Haus.
+Der Sockel ist der Gehweg mit Eingangstreppe, das Glas das Schaufenster, der Deckel das Dach mit Leuchtreklame.
+Wand und Automat stehen im Inneren und bleiben unverändert.
+
+image::vorschau-gesamt.png[Gesamtansicht des Entwurfs von schräg vorn,width=720]
+
+Alle Maße sind in Millimetern.
+Der ganze Aufbau wird etwa 21 cm hoch.
+
+image::schnitt-aufbau.png[Schnitt durch den Aufbau von hinten nach vorn,width=760]
+
+=== Der Sockel trägt das Glas und versteckt die Technik
+
+Der Sockel ist eine schwarze Scheibe mit rund 158 Durchmesser.
+Das Glas steht mit dem offenen Rand in einer Nut.
+Vorn führt eine Treppe mit vier Stufen zum Eingang, an den Stufenkanten sitzen warmweiße Lichtlinien.
+Im Inneren liegen der ESP32 und die LED-Ringe für den Boden.
+
+Der Sockel ist noch nicht konstruiert.
+Dafür fehlen die Maße der LED-Ringe, siehe xref:../40_entscheidungen/20_offene-fragen.adoc[Offene Fragen].
+
+=== Der Boden leuchtet wie ein Arcade-Teppich
+
+Echte Arcade-Teppiche leuchten unter Schwarzlicht.
+Der Boden ahmt das nach: Ein schwarzer Teppich mit bunten Formen wird auf transparente Folie gedruckt und liegt auf einer weißen Platte als Diffusor.
+Die LED-Ringe leuchten von unten, die bunten Formen glühen, Schwarz bleibt dunkel.
+
+Die Folie darf höchstens etwa 2 dick sein.
+Die Wand ist 126 hoch, im Glas sind innen rund 148 Platz, darüber bleiben also gut 20 Luft.
+
+=== Der Deckel greift über die Wulst und versteckt das Licht
+
+Der Deckel ist das Dach.
+Sein Rand greift über die Wulst am Glasboden und hält ihn in Position.
+
+image::vorschau-dach.png[Das Dach mit Leuchtreklame, Hauptschalter und Klimagerät,width=720]
+
+Verdecktes Licht im Dachrand::
+Ein LED-Band sitzt unsichtbar im Rand.
+Sein Licht fällt außen am Glas herab und speist oben kleine Lämpchen auf der Brüstung.
+
+Deckenlicht::
+Ein LED-Ring im Deckel scheint durch den Glasboden in den Raum.
+Im Glas selbst ist oben nichts montiert.
+
+Hauptschalter::
+Auf dem Dach steht ein Schaltkasten mit Hebel.
+Wer ihn umlegt, fährt die Spielhalle hoch: Das Neon flackert an, der Boden leuchtet auf.
+So schaltet Sam in „Tron: Legacy“ den Strom ein.
+
+Kleinigkeiten::
+Der Lüfter des Klimageräts leuchtet als cyanfarbener Ring, eine Anspielung auf die Identity Disc.
+
+=== „FLYNN'S“ leuchtet aus zwei gravierten Acrylscheiben
+
+Die Leuchtreklame steht auf dem Dach und kommt ohne LED-Fäden aus.
+Zwei klare Acrylscheiben von 106 × 32 stehen hintereinander in einer Schiene.
+In die vordere ist die Schrift graviert, in die hintere ein Rahmen.
+Unter jeder Scheibe sitzt verdeckt eine LED-Zeile und leuchtet in die Kante.
+Nur die gravierten Linien glühen, das sieht aus wie Neon.
+
+Zwei Dinge sind dabei zu beachten:
+
+* Die Gravur mit dem Cricut ist nicht ausprobiert. Vor dem Bau gehört ein Versuch auf ein Reststück.
+* Von hinten liest sich die Schrift spiegelverkehrt.
+
+=== Die Rückfassade führt den Strom nach oben
+
+Hinter der Ziegelwand steht außen am Glas eine gedruckte Rückfassade.
+Sie deckt genau den Bogen ab, den die Wand von vorn ohnehin verdeckt, etwa 117°.
+Sie verbindet Sockel und Deckel und hat innen einen breiten Kabelkanal.
+
+image::vorschau-rueckseite.png[Die Rückseite mit Stahltür, Fenster, Fallrohr und Leiter,width=720]
+
+Die Rückseite ist eine eigene Szene: Stahltür mit Lampe darüber, vergittertes Fenster mit Licht dahinter, Fallrohr, Zählerkasten, Hintertreppe mit Mülltonne.
+Eine Leiter führt aufs Dach, sie ist reine Zierde.
+Der Deckel steckt oben mit einem Stecker auf der Fassade und bleibt abnehmbar, sonst käme das Glas nicht mehr vom Sockel.
+
+=== Aliens brechen aus dem Automaten aus
+
+Die Pixel-Aliens von den Seitenteilen des Automaten fliehen aus dem Spiel.
+
+image::vorschau-automat.png[Der Automat mit Pixelspur zum Alien, das durchs Glas bricht,width=720]
+
+* Ein Alien bricht vorn links durchs Glas. Es besteht aus zwei Hälften, eine klebt außen, eine innen, beide genau gegenüber.
+* Um die Stelle klebt ein Aufkleber, der wie ein Sprung im Glas aussieht.
+* Eine Spur aus kleinen Würfeln führt vom Bildschirm zum Glas. Sie steht auf einer klaren Stange vom Boden aus, denn am Automaten wird nichts befestigt.
+* Weitere Aliens klettern außen am Glas, auf der Leiter und sitzen auf der Leuchtreklame.
+
+Das Glas darf sich danach nicht mehr im Sockel drehen.
+Ein Tropfen Silikon in der Nut hält es.
+
+=== Eine goldene Schaufensterzeile nutzt die Glasdicke
+
+Am unteren Glasrand steht „VIDEO GAMES ★ PINBALL ★ 25¢“.
+Außen klebt die Schrift in Gold, innen dieselbe Schrift als schwarzer Schatten, leicht versetzt.
+Zwischen beiden Lagen liegen 2,5 Glas, der Schatten wandert beim Betrachten mit.
+
+=== Die Anordnung ist noch nicht gelöst
+
+Mit dem echten, 83 breiten Schriftzug wird es im Glas voll.
+Von vorn verdeckt der Automat einen Teil der Schrift und den roten Punkt.
+
+image::vorschau-front.png[Ansicht von vorn: Der Automat verdeckt einen Teil des Schriftzugs,width=720]
+
+Aus der Schrägansicht liegen die Aliens am Glas vor dem Schriftzug.
+Weil Wand und Automat fest sind, lassen sich nur die Aliens und der Standplatz des Automaten verschieben.
