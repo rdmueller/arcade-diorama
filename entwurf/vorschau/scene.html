@@ -1,0 +1,415 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Flynn's Arcade im Glas: Vorschau</title></head>
+<!--
+  Konzept-Vorschau des Dioramas (three.js). Alle Masse in mm, Y zeigt nach oben, +Z ist vorn.
+  Wand und Automat kommen aus den Originalmodellen (siehe ../README.adoc), alles andere ist hier im Code skizziert.
+  Ansicht waehlen:  scene.html?v=hero | front | rueck | dach | links | automat | top    oder  scene.html?solo=cab
+  Bilder rendern:   node render.js hero rueck dach
+--><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {MTLLoader} from 'three/addons/loaders/MTLLoader.js';
+
+const P=new URLSearchParams(location.search); const view=P.get('v')||'hero';
+const W=1400,H=1050;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H);
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.1; r.shadowMap.enabled=true;
+document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x07080c);
+s.fog=new THREE.Fog(0x07080c,500,1200);
+
+// ---------- dimensions (mm) ----------
+const G={ro:70, ri:67.5, h:151, bottom:2.5, bead:70.5};
+const PLINTH=14;            // printed base height (houses LED rings)
+const FLOOR_Y=PLINTH;        // glass stands open-end-down on the base
+const INSERT=1.5;           // carpet insert thickness
+const GROUND=FLOOR_Y+INSERT;
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:0,...o});
+
+// ---------- table ----------
+const table=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),mat(0x2a2620,{roughness:.9}));
+table.rotation.x=-Math.PI/2; table.receiveShadow=true; s.add(table);
+
+// ---------- printed base (black) ----------
+const black=mat(0x111114,{roughness:.45});
+const base=new THREE.Group(); s.add(base);
+// plinth disc
+const plinth=new THREE.Mesh(new THREE.CylinderGeometry(78,79,PLINTH,128),black); plinth.position.y=PLINTH/2; base.add(plinth);
+// collar ring hugging glass foot
+const collarShape=new THREE.Shape(); collarShape.absarc(0,0,78,0,Math.PI*2);
+const hole=new THREE.Path(); hole.absarc(0,0,71,0,Math.PI*2,true); collarShape.holes.push(hole);
+const collar=new THREE.Mesh(new THREE.ExtrudeGeometry(collarShape,{depth:8,bevelEnabled:true,bevelSize:.6,bevelThickness:.6,curveSegments:96}),black);
+collar.rotation.x=-Math.PI/2; collar.position.y=PLINTH; base.add(collar);
+// chrome trim line around plinth (classic arcade T-molding look)
+const trim=new THREE.Mesh(new THREE.TorusGeometry(78.7,.8,8,160),mat(0xd8dde4,{metalness:1,roughness:.25}));
+trim.rotation.x=Math.PI/2; trim.position.y=PLINTH*0.5; base.add(trim);
+// stairs (front, outside the glass) - 3 arc steps
+// actually build steps rising toward collar: outermost lowest
+const stepDefs=[{ro:100,h:4},{ro:93,h:8},{ro:86,h:12},{ro:80,h:16}];
+const a0=-Math.PI/2-0.42, a1=-Math.PI/2+0.42;
+stepDefs.forEach((d,i)=>{
+  const sh=new THREE.Shape(); sh.absarc(0,0,d.ro,a0,a1,false); sh.absarc(0,0,70,a1,a0,true);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:d.h,bevelEnabled:false,curveSegments:64});
+  const m=new THREE.Mesh(g,mat(0x1c1c22,{roughness:.4})); m.rotation.x=-Math.PI/2; base.add(m);
+  const pts=[];for(let k=0;k<=40;k++){const a=a0+(a1-a0)*k/40;pts.push(new THREE.Vector3((d.ro+0.1)*Math.cos(a),d.h-0.6,-(d.ro+0.1)*Math.sin(a)));}
+  base.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.35,6,false),new THREE.MeshBasicMaterial({color:0xffc070})));
+});
+
+// ---------- glass ----------
+const glassMat=new THREE.MeshPhysicalMaterial({color:0xdff3ff,roughness:.05,metalness:0,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,clearcoat:1});
+const prof=[new THREE.Vector2(G.ri,0),new THREE.Vector2(G.ro,0),new THREE.Vector2(G.ro,G.h-8),new THREE.Vector2(G.bead,G.h-6),new THREE.Vector2(G.bead,G.h),
+            new THREE.Vector2(0,G.h),new THREE.Vector2(0,G.h-G.bottom),new THREE.Vector2(G.ri,G.h-G.bottom)];
+const glass=new THREE.Mesh(new THREE.LatheGeometry(prof,128),glassMat); glass.position.y=PLINTH; glass.renderOrder=10; s.add(glass);
+// rim highlight
+const rim=new THREE.Mesh(new THREE.TorusGeometry((G.ro+G.ri)/2,1.25,8,160),new THREE.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.35,roughness:.1}));
+// (top rim is covered by the roof cornice)
+
+
+// ---------- window lettering on the glass (outside gold, inside shadow) ----------
+function letterTex(shadow){const c=document.createElement('canvas');c.width=1600;c.height=200;const x=c.getContext('2d');x.clearRect(0,0,1600,200);
+  x.textAlign='center';x.textBaseline='middle';x.font='bold 84px Georgia, serif';const T='VIDEO GAMES  ★  PINBALL  ★  25¢';
+  if(shadow){x.fillStyle='rgba(0,0,0,0.85)';x.fillText(T,800+10,100+9);}
+  else{const g=x.createLinearGradient(0,40,0,160);g.addColorStop(0,'#fff3b0');g.addColorStop(.45,'#e8b23a');g.addColorStop(.55,'#b07818');g.addColorStop(1,'#ffe08a');
+    x.lineWidth=9;x.strokeStyle='#1a1206';x.strokeText(T,800,100);x.fillStyle=g;x.fillText(T,800,100);}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const span=1.25, LH=span*G.ro/8, LY=PLINTH+8+3+span*G.ro/16;
+const outer=new THREE.Mesh(new THREE.CylinderGeometry(G.ro+.15,G.ro+.15,LH,96,1,true,-span/2,span),new THREE.MeshStandardMaterial({map:letterTex(false),transparent:true,roughness:.35,metalness:.15,emissive:0x8a6418,side:THREE.FrontSide,depthWrite:false}));
+outer.position.y=LY; outer.renderOrder=20; s.add(outer);
+const innerL=new THREE.Mesh(new THREE.CylinderGeometry(G.ri-.15,G.ri-.15,LH,96,1,true,-span/2,span),new THREE.MeshBasicMaterial({map:letterTex(true),transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+innerL.position.y=LY; innerL.renderOrder=15; s.add(innerL);
+
+// ---------- carpet insert (80s arcade carpet) ----------
+function carpetTex(){
+  const c=document.createElement('canvas'); c.width=c.height=1024; const x=c.getContext('2d');
+  x.fillStyle='#0b0b16'; x.fillRect(0,0,1024,1024);
+  const cols=['#ff2fa0','#20e3ff','#ffe23a','#7cff4f','#9a5bff','#ff7a1a'];
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let i=0;i<260;i++){
+    const px=rnd()*1024,py=rnd()*1024,sz=14+rnd()*30,c0=cols[Math.floor(rnd()*cols.length)],t=Math.floor(rnd()*5);
+    x.save(); x.translate(px,py); x.rotate(rnd()*6.28); x.strokeStyle=c0; x.fillStyle=c0; x.lineWidth=5;
+    if(t==0){x.beginPath();x.arc(0,0,sz/2,0,6.28);x.stroke();}
+    else if(t==1){x.beginPath();x.moveTo(0,-sz/2);x.lineTo(sz/2,sz/2);x.lineTo(-sz/2,sz/2);x.closePath();x.fill();}
+    else if(t==2){x.beginPath();for(let k=0;k<5;k++){x.lineTo(k*sz/4-sz/2,(k%2?-1:1)*sz/5);}x.stroke();}
+    else if(t==3){x.fillRect(-sz/6,-sz/2,sz/3,sz);}
+    else {x.beginPath();x.arc(0,0,sz/2,0,3.14);x.stroke();}
+    x.restore();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const carpet=new THREE.Mesh(new THREE.CylinderGeometry(67,67,INSERT,128),[mat(0x0b0b16),(()=>{const tx=carpetTex();return new THREE.MeshStandardMaterial({map:tx,emissiveMap:tx,emissive:0xffffff,emissiveIntensity:.9,roughness:.95});})(),mat(0x0b0b16)]);
+carpet.position.y=FLOOR_Y+INSERT/2; carpet.receiveShadow=true; s.add(carpet);
+
+// ---------- brick wall ----------
+const WALL={w:114.5,h:126,plate:2,brick:2};   // brick field of the real model: 21 rows x 10 bricks
+const wallZ=-Math.sqrt(G.ri**2-(WALL.w/2)**2)+1.2; // back face sits just inside the glass
+const wall=new THREE.Group(); wall.position.set(0,GROUND,wallZ); s.add(wall);
+const plate=new THREE.Mesh(new THREE.BoxGeometry(100,WALL.h,WALL.plate),mat(0x30343c,{roughness:1}));
+plate.position.set(0,WALL.h/2,WALL.plate/2); wall.add(plate);
+const bgeo=new RoundedBoxGeometry(10,5,WALL.brick,2,.6);
+const bmat=new THREE.MeshStandardMaterial({roughness:.85});
+const inst=new THREE.InstancedMesh(bgeo,bmat,210); let n=0; const m4=new THREE.Matrix4(); const col=new THREE.Color();
+let sd=3; const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+// paint job read off the photo (row 0 = bottom row, index 0 = leftmost brick)
+const YEL={1:[2,3],2:[1,2,3],3:[1,2,3,4],4:[0,1,2],5:[1,2],6:[0,1,2,3,4],7:[1,2,4],8:[1,2,3],9:[2,3]}, RED={4:[6],5:[6,7],6:[6]}, BLK={7:[3]};
+for(let j=0;j<21;j++)for(let i=0;i<10;i++){
+  const xx=(j%2?-52.5:-47)+11*i, yy=2.8+6*j;
+  m4.makeTranslation(xx,yy,WALL.plate+WALL.brick/2); inst.setMatrixAt(n,m4);
+  const v=rr();
+  if(YEL[j]&&YEL[j].includes(i)) col.setRGB(.74+v*.05,.66+v*.05,.16);
+  else if(RED[j]&&RED[j].includes(i)) col.setRGB(.66+v*.04,.13,.16);
+  else if(BLK[j]&&BLK[j].includes(i)) col.setRGB(.05,.05,.05);
+  else col.setRGB(.22+v*.03,.25+v*.03,.32+v*.03);
+  inst.setColorAt(n,col); n++;
+}
+inst.count=n; inst.castShadow=inst.receiveShadow=true; wall.add(inst);
+
+// ---------- neon (stroke font, tubes) ----------
+// glyphs on a grid: width ~4, height 6 ; each glyph = list of strokes (polylines, 'a' arcs encoded as many points)
+const arc=(cx,cy,rad,a0,a1,n=12)=>Array.from({length:n+1},(_,k)=>{const a=a0+(a1-a0)*k/n;return[cx+rad*Math.cos(a),cy+rad*Math.sin(a)];});
+const GL={
+ F:[[[0,0],[0,6],[3.4,6]],[[0,3.2],[2.6,3.2]]],
+ L:[[[0,6],[0,0],[3.2,0]]],
+ Y:[[[0,6],[1.8,3.2],[3.6,6]],[[1.8,3.2],[1.8,0]]],
+ N:[[[0,0],[0,6],[3.4,0],[3.4,6]]],
+ "'":[[[0.3,6],[0.1,4.6]]],
+ S:[[ ...arc(1.7,4.5,1.5,0.1*Math.PI,1.5*Math.PI,10), ...arc(1.7,1.5,1.5,0.5*Math.PI,-0.9*Math.PI,10)]],
+ A:[[[0,0],[0,4.2],...arc(1.7,4.2,1.7,Math.PI,0,8),[3.4,0]],[[0,2.6],[3.4,2.6]]],
+ R:[[[0,0],[0,6],[2,6],...arc(2,4.5,1.5,Math.PI/2,-Math.PI/2,8),[0,3],[1.4,3],[3.4,0]]],
+ C:[arc(1.9,3,2.8,0.3*Math.PI,1.7*Math.PI,16).map(([a,b])=>[a*0.75+0.4,b])],
+ D:[[[0,0],[0,6],[1.6,6],...arc(1.6,3,3,Math.PI/2,-Math.PI/2,14).map(([a,b])=>[1.6+(a-1.6)*0.6,b]),[0,0]]],
+ E:[[[3.2,6],[0,6],[0,0],[3.2,0]],[[0,3],[2.4,3]]],
+};
+const ADV={"'":1.2,F:4.2,L:4,Y:4.6,N:4.6,S:4.2,A:4.6,R:4.6,C:4.2,D:4.4,E:4.2};
+function neon(text,scale,color,radius=0.55){
+  const g=new THREE.Group(); let x=0;
+  const glow=new THREE.MeshBasicMaterial({color:new THREE.Color(color).multiplyScalar(1.5)});
+  for(const ch of text){
+    for(const st of (GL[ch]||[])){
+      const pts=st.map(([a,b])=>new THREE.Vector3((a+x)*scale,b*scale,0));
+      const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,pts.length*8,radius,8,false),glow));
+    }
+    x+=ADV[ch]||4.4;
+  }
+  const bb=new THREE.Box3().setFromObject(g); g.position.x=-(bb.max.x+bb.min.x)/2; const wrap=new THREE.Group(); wrap.add(g); return wrap;
+}
+const SIGN={x:2,y:93.5,rot:18.4*Math.PI/180};
+{const ld=new OBJLoader(), blk=mat(0x0c0c0f,{roughness:.5}), glowM=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffe6bd).multiplyScalar(1.12)});
+ const [w,f,g]=await Promise.all(['sign_walls.obj','sign_floor.obj','sign_glow.obj'].map(u=>ld.loadAsync('erzeugt/'+u)));
+ for(const [o,mm] of [[w,blk],[f,blk],[g,glowM]]) o.traverse(c=>{if(c.isMesh){c.material=mm; if(!c.geometry.attributes.normal)c.geometry.computeVertexNormals(); c.castShadow=mm===blk;}});
+ const inner=new THREE.Group(); inner.add(w,f,g); inner.position.set(0,-10.63,0);
+ const signG=new THREE.Group(); signG.add(inner); signG.position.set(SIGN.x,SIGN.y,WALL.plate+WALL.brick); signG.rotation.z=SIGN.rot; wall.add(signG);}
+// glow light on bricks
+const l2=new THREE.PointLight(0xffe2b8,260,110,1.7); l2.position.set(SIGN.x,SIGN.y,WALL.plate+18); wall.add(l2);
+
+// ---------- cabinet: assembled from the user's real print parts (../skripte/automat_zusammensetzen.py) ----------
+const cab=new THREE.Group(); s.add(cab);
+const cabInfo=await (await fetch('erzeugt/cabinet_real.json')).json();
+{const mtl=await new MTLLoader().loadAsync('erzeugt/cabinet_real.mtl'); mtl.preload();
+ const o=await new OBJLoader().setMaterials(mtl).loadAsync('erzeugt/cabinet_real.obj');
+ o.traverse(c=>{if(c.isMesh){c.geometry.computeVertexNormals(); const ms=Array.isArray(c.material)?c.material:[c.material]; ms.forEach(m=>{m.side=THREE.DoubleSide; m.shininess=14; m.specular&&m.specular.set(0x1a1a1a);}); c.castShadow=true;}});
+ cab.add(o);}
+// game picture in the real screen window (26 x 19.5 mm, landscape)
+function screenTex(){const c=document.createElement('canvas');c.width=208;c.height=156;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,208,156);
+  x.fillStyle='#1e90ff';for(let i=0;i<8;i++)for(let j=0;j<4;j++){x.fillRect(22+i*21,26+j*15,13,8);} x.fillStyle='#ff3b6b';x.fillRect(94,134,22,9);x.fillStyle='#ffe23a';x.fillRect(104,104,3,10);
+  x.fillStyle='#fff';x.font='bold 13px monospace';x.fillText('1UP 004200',8,15);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.magFilter=THREE.NearestFilter;return tx;}
+const SQ=cabInfo.screen_quad.map(q=>new THREE.Vector3(...q));
+{const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([SQ[0],SQ[1],SQ[2],SQ[0],SQ[2],SQ[3]].flatMap(v=>[v.x,v.y,v.z]),3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));
+ cab.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:screenTex(),color:0xbfdfff,side:THREE.DoubleSide})));}
+const scrC=SQ[0].clone().add(SQ[1]).add(SQ[2]).add(SQ[3]).multiplyScalar(.25);
+const scrN=new THREE.Vector3().crossVectors(SQ[1].clone().sub(SQ[0]),SQ[3].clone().sub(SQ[0])).normalize();
+cab.position.set(30,GROUND,10); cab.rotation.y=-0.6; // angled toward viewer
+const sl=new THREE.PointLight(0x6fb6ff,220,60,1.8); sl.position.copy(scrC).addScaledVector(scrN,9); cab.add(sl);
+
+// ---------- stool (classic arcade feel) ----------
+const stool=new THREE.Group();
+const seat=new THREE.Mesh(new THREE.CylinderGeometry(7,7,2.6,32),mat(0xb3121e,{roughness:.4})); seat.position.y=26; stool.add(seat);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,24,12),mat(0xcfd4da,{metalness:1,roughness:.25})); pole.position.y=12.5; stool.add(pole);
+const foot=new THREE.Mesh(new THREE.CylinderGeometry(5.5,6,1.2,24),mat(0xcfd4da,{metalness:1,roughness:.25})); foot.position.y=.6; stool.add(foot);
+stool.position.set(-22,GROUND,42); s.add(stool);
+
+// ---------- poster on wall (right) ----------
+// (left out to keep the neon dominant)
+
+
+// ---------- pixel alien escaping through the glass ----------
+const ALIEN=["..X.....X..","...X...X...","..XXXXXXX..",".XX.XXX.XX.","XXXXXXXXXXX","X.XXXXXXX.X","X.X.....X.X","...XX.XX..."];
+cab.updateMatrixWorld(true);
+const scrW=scrC.clone().addScaledVector(scrN,1.5).applyMatrix4(cab.matrixWorld);
+const dir=new THREE.Vector3(0,0,1).applyQuaternion(cab.quaternion); dir.y=0.18; dir.normalize();
+const Rm=(G.ro+G.ri)/2, hitA=-0.85; const hit=new THREE.Vector3(Rm*Math.sin(hitA),GROUND+86,Rm*Math.cos(hitA));
+window.hitInfo={hit:hit.toArray().map(v=>+v.toFixed(1)),scr:scrW.toArray().map(v=>+v.toFixed(1))};
+const outward=new THREE.Vector3(hit.x,0,hit.z).normalize();
+// alien plane: oblique to the glass so half sticks out, half stays inside
+const nA=outward.clone().applyAxisAngle(new THREE.Vector3(0,1,0),0.55); // oblique: half outside, half inside
+const up=new THREE.Vector3(0,1,0); const u=new THREE.Vector3().crossVectors(up,nA).normalize();
+const px3=2.4, alienMat=new THREE.MeshStandardMaterial({color:0xff2a3a,emissive:0xff1030,emissiveIntensity:.55,roughness:.4});
+const cube=new THREE.BoxGeometry(px3*.96,px3*.96,px3*.96);
+const alien=new THREE.InstancedMesh(cube,alienMat,200); let ai=0; const M=new THREE.Matrix4(); const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u,up,nA));
+ALIEN.forEach((row,j)=>[...row].forEach((ch,i)=>{ if(ch!=='X')return; for(let k=0;k<2;k++){
+  const pos=hit.clone().addScaledVector(u,(i-5)*px3).addScaledVector(up,(3.5-j)*px3).addScaledVector(nA,(k-0.5)*px3);
+  M.compose(pos,q,new THREE.Vector3(1,1,1)); alien.setMatrixAt(ai++,M);} }));
+alien.count=ai; alien.castShadow=true; s.add(alien);
+// trail of pixels from the screen to the glass, growing in size
+const trailMat=new THREE.MeshBasicMaterial({color:0xff4a5a});
+let ts=11; const tr=()=>{ts=(ts*16807)%2147483647;return ts/2147483647;};
+for(let k=0;k<26;k++){
+  const f=Math.pow(k/26,1.15); const pos=scrW.clone().lerp(hit,0.08+f*0.80);
+  pos.addScaledVector(u,(tr()-.5)*10*f).addScaledVector(up,(tr()-.5)*8*f);
+  const sz=0.6+f*1.6; const m=new THREE.Mesh(new THREE.BoxGeometry(sz,sz,sz),trailMat); m.position.copy(pos); m.quaternion.copy(q); s.add(m);
+}
+// clear support rod (acrylic) from screen to alien
+const rodLen=scrW.distanceTo(hit); const rod=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,rodLen,8),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.18,roughness:.1}));
+rod.position.copy(scrW.clone().lerp(hit,.5)); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),hit.clone().sub(scrW).normalize()); s.add(rod);
+// crack decal on the glass around the hole
+function crackTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.strokeStyle='rgba(235,245,255,.85)';x.lineCap='round';
+  let cs=5;const cr=()=>{cs=(cs*16807)%2147483647;return cs/2147483647;};
+  for(let i=0;i<14;i++){let a=i/14*6.28+cr()*.3,r0=40,xx=256+Math.cos(a)*r0,yy=256+Math.sin(a)*r0;x.lineWidth=2.6;x.beginPath();x.moveTo(xx,yy);
+    for(let s2=0;s2<6;s2++){a+= (cr()-.5)*.7; const L=20+cr()*30; xx+=Math.cos(a)*L; yy+=Math.sin(a)*L; x.lineTo(xx,yy); x.lineWidth=2.6-s2*.35;} x.stroke();}
+  for(let r=55;r<=120;r+=32){x.lineWidth=1.4;x.beginPath();for(let a=0;a<6.3;a+=.25+cr()*.3){const rr=r+(cr()-.5)*14;x.lineTo(256+Math.cos(a)*rr,256+Math.sin(a)*rr);}x.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const ang0=Math.atan2(hit.x,hit.z), crackW=44/G.ro;
+const crack=new THREE.Mesh(new THREE.CylinderGeometry(G.ro+.2,G.ro+.2,44,48,1,true,ang0-crackW/2,crackW),new THREE.MeshBasicMaterial({map:crackTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+crack.position.y=hit.y; crack.renderOrder=21; s.add(crack);
+
+
+// =====================================================================
+// v4: the glass becomes a building - roof topper with rooftop sign
+// =====================================================================
+const TOP=PLINTH+G.h;
+const topper=new THREE.Group(); topper.position.y=TOP; s.add(topper);
+const dark=new THREE.MeshStandardMaterial({color:0x1a1a1f,roughness:.5,side:THREE.DoubleSide});
+const steel=new THREE.MeshStandardMaterial({color:0x3a3d44,roughness:.45,metalness:.6});
+const chrome=mat(0xd8dde4,{metalness:1,roughness:.25});
+// cornice ring that grips the glass bead + parapet + roof slab
+const cprof=[[0,0.3],[71.2,0.3],[71.2,-10],[77.5,-10],[77.5,-3.2],[79.5,-1.2],[79.5,3.5],[77,3.5],[77,5],[70.5,5],[70.5,2],[0,2]].map(([rr,y])=>new THREE.Vector2(rr,y));
+topper.add(new THREE.Mesh(new THREE.LatheGeometry(cprof,128),dark));
+const band=new THREE.Mesh(new THREE.TorusGeometry(79.6,.7,8,160),chrome); band.rotation.x=Math.PI/2; band.position.y=1.2; topper.add(band);
+// dentils
+const dent=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,2.6,1.6),dark,60); {const m=new THREE.Matrix4(),qq=new THREE.Quaternion(),e=new THREE.Euler();
+  for(let i=0;i<60;i++){const a=i/60*Math.PI*2; e.set(0,a,0); qq.setFromEuler(e); m.compose(new THREE.Vector3(78.2*Math.sin(a),-5.6,78.2*Math.cos(a)),qq,new THREE.Vector3(1,1,1)); dent.setMatrixAt(i,m);} }
+topper.add(dent);
+// roofing felt
+function roofTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#24252a';x.fillRect(0,0,512,512);
+  let sd2=9;const rn=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647;};
+  for(let i=0;i<9000;i++){const v=30+rn()*40|0;x.fillStyle=`rgb(${v},${v},${v+4})`;x.fillRect(rn()*512,rn()*512,2,2);}
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;for(let y=64;y<512;y+=96){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const roof=new THREE.Mesh(new THREE.CircleGeometry(70.4,96),new THREE.MeshStandardMaterial({map:roofTex(),roughness:.95})); roof.rotation.x=-Math.PI/2; roof.position.y=2.06; roof.receiveShadow=true; topper.add(roof);
+// marquee bulbs on the parapet (fed by light travelling up the glass wall)
+for(let i=0;i<44;i++){const a=i/44*Math.PI*2; const b=new THREE.Mesh(new THREE.SphereGeometry(.85,10,8),new THREE.MeshBasicMaterial({color:i%2?0xd9a860:0xf2d9a8})); b.position.set(75*Math.sin(a),5.5,75*Math.cos(a)); topper.add(b);}
+
+// --- rooftop sign v6: two edge-lit acrylic panes, engraved with the Cricut, lit from the hidden LED rows in the lid ---
+const sZ=40, sW=106, sH=32, sBase=2+4;   // roof-local: pane stands in a holder rail
+const paneMat=new THREE.MeshBasicMaterial({color:0xcfe6ff,transparent:true,opacity:.04,depthWrite:false,side:THREE.DoubleSide});
+function pane(z,edgeCol){const m=new THREE.Mesh(new THREE.BoxGeometry(sW,sH,2),paneMat); m.position.set(0,sBase+sH/2,z); m.renderOrder=12; topper.add(m);
+  const em=new THREE.MeshBasicMaterial({color:edgeCol});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(sW,.45,2),em); top.position.set(0,sBase+sH,z); topper.add(top);
+  for(const sx of [-1,1]){const sd=new THREE.Mesh(new THREE.BoxGeometry(.45,sH,2),em); sd.position.set(sx*sW/2,sBase+sH/2,z); topper.add(sd);} }
+pane(sZ,0xb3254a); pane(sZ-5.5,0x1f8fa3);
+const holder=new THREE.Mesh(new RoundedBoxGeometry(sW+8,5,13,2,.8),dark); holder.position.set(0,2+2.5,sZ-2.75); topper.add(holder);
+// front pane: engraved lettering glows pink
+const eng=neon("FLYNN'S",3.4,0xff2f6a,0.45); eng.position.set(0,sBase+5.8,sZ+1.1); topper.add(eng);
+// back pane: engraved frame + underline glow cyan
+{const w=sW-9,h=sH-6,rc=6,cy=sBase+sH/2, pts=[]; const seg=(cx,cyy,a0)=>{for(let k=0;k<=8;k++){const a=a0+k/8*Math.PI/2;pts.push(new THREE.Vector3(cx+rc*Math.cos(a),cyy+rc*Math.sin(a),0));}};
+ seg(w/2-rc,cy+h/2-rc,0); seg(-w/2+rc,cy+h/2-rc,Math.PI/2); seg(-w/2+rc,cy-h/2+rc,Math.PI); seg(w/2-rc,cy-h/2+rc,1.5*Math.PI);
+ const fr=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true,'catmullrom',0.05),200,.4,8,true),new THREE.MeshBasicMaterial({color:new THREE.Color(0x35e6ff).multiplyScalar(1.3)})); fr.position.z=sZ-5.5+1.1; topper.add(fr);}
+const signL=new THREE.PointLight(0xff2f6a,520,100,1.7); signL.position.set(0,sBase+14,sZ+14); topper.add(signL);
+const signL2=new THREE.PointLight(0x35e6ff,380,90,1.7); signL2.position.set(0,sBase+14,sZ-22); topper.add(signL2);
+
+// --- main breaker box with lever (magnet in the lever, reed sensor under the glass) ---
+{const aB=-1.32, rB=50, g=new THREE.Group(); g.position.set(rB*Math.sin(aB),2,rB*Math.cos(aB)); g.rotation.y=aB;
+  const box=new THREE.Mesh(new RoundedBoxGeometry(11,13,5.5,2,.6),mat(0x8d939b,{metalness:.5,roughness:.4})); box.position.y=9.5; g.add(box);
+  for(const dx of [-3.5,3.5]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,3,8),steel); leg.position.set(dx,1.5,0); g.add(leg);}
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(6,3),new THREE.MeshBasicMaterial({color:0xffd21e})); lab.position.set(-1,12.5,2.8); g.add(lab);
+  const piv=new THREE.Group(); piv.position.set(5.9,8,0); piv.rotation.z=-0.55; g.add(piv);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,10,8),mat(0xc9ced6,{metalness:.8,roughness:.3})); arm.position.y=5; piv.add(arm);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(1.7,14,10),mat(0xe0201c,{roughness:.3})); knob.position.y=10.5; piv.add(knob);
+  topper.add(g);}
+// --- roof clutter: AC unit + vent ---
+{const g=new THREE.Group(); g.position.set(-34,2,-38); g.rotation.y=-0.7;
+  const b=new THREE.Mesh(new RoundedBoxGeometry(20,9,13,2,.5),mat(0x9aa0a6,{roughness:.6})); b.position.y=4.6; g.add(b);
+  const f=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.6,24),mat(0x202226)); f.position.set(-3,9.3,0); g.add(f); const idr=new THREE.Mesh(new THREE.TorusGeometry(3.6,.35,8,40),new THREE.MeshBasicMaterial({color:0x35e6ff})); idr.rotation.x=Math.PI/2; idr.position.set(-3,9.75,0); g.add(idr); topper.add(g);
+  const v=new THREE.Mesh(new THREE.CylinderGeometry(2,2,8,12),steel); v.position.set(40,6,-30); topper.add(v);
+  const vc=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,1.2,16),steel); vc.position.set(40,10.6,-30); topper.add(vc);}
+
+// --- hidden lighting in the lid (v5): soffit LED ring washes down the glass, downlight shines through the glass top ---
+{const sof=new THREE.Mesh(new THREE.TorusGeometry(74.3,.55,8,160),new THREE.MeshBasicMaterial({color:0xffc98a})); sof.rotation.x=Math.PI/2; sof.position.y=TOP-10.15; s.add(sof);
+ const c=document.createElement('canvas');c.width=8;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'rgba(255,190,120,.30)');g.addColorStop(.3,'rgba(255,190,120,.07)');g.addColorStop(1,'rgba(255,205,140,0)');x.fillStyle=g;x.fillRect(0,0,8,256);
+ const gt=new THREE.CanvasTexture(c);gt.colorSpace=THREE.SRGBColorSpace;
+ const wash=new THREE.Mesh(new THREE.CylinderGeometry(G.ro+.5,G.ro+.5,46,96,1,true),new THREE.MeshBasicMaterial({map:gt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); wash.position.y=TOP-10-23; wash.renderOrder=22; s.add(wash);
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+0.5; const pl=new THREE.PointLight(0xffc98a,110,80,1.7); pl.position.set(80*Math.sin(a),TOP-16,80*Math.cos(a)); s.add(pl);}
+ const down=new THREE.SpotLight(0xffe2b0,300,260,1.0,1,1.5); down.position.set(0,TOP-3,8); down.target.position.set(0,GROUND,12); s.add(down,down.target);}
+
+// --- v6: printed back facade outside the glass, hidden behind the inner wall. Spine between base and lid, wide cable duct, back-alley scenery ---
+const FAC={half:1.02, r:G.ro+1.2, t:4.2, yB:PLINTH+8, yT:TOP-10, aL:Math.PI+0.93};
+{const {half,r,t:ft,yB,yT}=FAC, fH=yT-yB, rO=r+ft, PI=Math.PI;
+ const pol=(th,rad,y)=>new THREE.Vector3(rad*Math.sin(th),y,rad*Math.cos(th));
+ const seg=(rad,h,th0,dth,material)=>new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,48,1,true,th0,dth),material);
+ const shellM=mat(0x2a2220,{roughness:.95,side:THREE.DoubleSide});
+ const sh=seg(rO,fH,PI-half,2*half,shellM); sh.position.y=yB+fH/2; s.add(sh);
+ const shi=seg(r,fH,PI-half,2*half,mat(0x17171b,{side:THREE.DoubleSide})); shi.position.y=yB+fH/2; s.add(shi);
+ // openings (theta range, y range) that stay free of bricks
+ const door={t0:PI-0.56,t1:PI+0.04,y0:yB,y1:yB+112}, win={t0:PI+0.30,t1:PI+0.66,y0:yB+62,y1:yB+94};
+ const inRect=(th,y,o,m=0.07)=>th>o.t0-m&&th<o.t1+m&&y>o.y0-3&&y<o.y1+3;
+ // bricks
+ const bw=9.4,bh=3.6,gp=1.0, rows=Math.floor(fH/(bh+gp)), dth=(bw+gp)/rO, cols=Math.ceil(2*half/dth)+1;
+ const bi=new THREE.InstancedMesh(new RoundedBoxGeometry(bw,bh,1.8,2,.5),new THREE.MeshStandardMaterial({roughness:.9}),rows*cols); let n=0; const m=new THREE.Matrix4(),qq=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+ let sd=17; const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const th=PI-half+dth/2+i*dth-(j%2)*dth/2, y=yB+j*(bh+gp)+bh/2+gp/2;
+   if(th<PI-half+dth*.45||th>PI+half-dth*.45||inRect(th,y,door)||inRect(th,y,win))continue;
+   e.set(0,th,0); qq.setFromEuler(e); m.compose(pol(th,rO+.7,y),qq,new THREE.Vector3(1,1,1)); bi.setMatrixAt(n,m); const v=rn(); c.setRGB(.30+v*.04,.33+v*.04,.41+v*.04); bi.setColorAt(n,c); n++;}
+ bi.count=n; bi.castShadow=bi.receiveShadow=true; s.add(bi);
+ // steel back door + frame + handle
+ const dM=mat(0x4f8278,{metalness:.2,roughness:.55,side:THREE.DoubleSide}), frM=mat(0x101012,{side:THREE.DoubleSide});
+ const fr=seg(rO+.9,door.y1-door.y0+3,door.t0-.03,door.t1-door.t0+.06,frM); fr.position.y=(door.y0+door.y1+3)/2; s.add(fr);
+ const dr=seg(rO+1.5,door.y1-door.y0,door.t0,door.t1-door.t0,dM); dr.position.y=(door.y0+door.y1)/2; s.add(dr);
+ const kick=seg(rO+1.8,14,door.t0+.03,door.t1-door.t0-.06,mat(0x8d939b,{metalness:.8,roughness:.35,side:THREE.DoubleSide})); kick.position.y=door.y0+9; s.add(kick);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,10),chrome); knob.position.copy(pol(door.t1-.09,rO+3,door.y0+55)); s.add(knob);
+ // lamp above the door (real LED behind a printed shade)
+ const shade=new THREE.Mesh(new THREE.ConeGeometry(5,4,20,1,true),mat(0x16161a,{side:THREE.DoubleSide})); shade.position.copy(pol(PI-0.26,rO+5,door.y1+11)); s.add(shade);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10),new THREE.MeshBasicMaterial({color:0xffd9a0})); bulb.position.copy(pol(PI-0.26,rO+5,door.y1+9)); s.add(bulb);
+ const dl=new THREE.SpotLight(0xffd9a0,5200,190,0.85,0.9,1.4); dl.position.copy(pol(PI-0.26,rO+6,door.y1+9)); dl.target.position.copy(pol(PI-0.26,rO+12,yB)); s.add(dl,dl.target);
+ // barred window, lit from behind
+ const wn=seg(rO+.6,win.y1-win.y0,win.t0,win.t1-win.t0,new THREE.MeshBasicMaterial({color:0xe9a94e,side:THREE.DoubleSide})); wn.position.y=(win.y0+win.y1)/2; s.add(wn);
+ const wf=seg(rO+.4,win.y1-win.y0+4,win.t0-.03,win.t1-win.t0+.06,frM); wf.position.y=(win.y0+win.y1)/2; s.add(wf);
+ for(let k=1;k<5;k++){const th=win.t0+(win.t1-win.t0)*k/5; const bar=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,win.y1-win.y0,6),frM); bar.position.copy(pol(th,rO+1.6,(win.y0+win.y1)/2)); s.add(bar);}
+ const wl=new THREE.PointLight(0xe9a94e,300,70,1.7); wl.position.copy(pol((win.t0+win.t1)/2,rO+10,(win.y0+win.y1)/2)); s.add(wl);
+ // drainpipe + meter box
+ const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,fH,12),steel); pipe.position.copy(pol(PI-0.88,rO+2.6,yB+fH/2)); s.add(pipe);
+ const meter=new THREE.Mesh(new RoundedBoxGeometry(11,15,4,2,.6),mat(0x8d939b,{metalness:.5,roughness:.4})); meter.position.copy(pol(PI-0.72,rO+2.4,yB+64)); meter.rotation.y=PI-0.72; s.add(meter);
+ // back stoop with two steps and a trash can
+ const stoop=[{ro:108,h:7.3},{ro:101,h:14.6},{ro:94,h:22}], sa0=Math.PI/2-0.62, sa1=Math.PI/2+0.62;   // shape angle pi/2 -> world -z (back)
+ stoop.forEach(d=>{const shp=new THREE.Shape(); shp.absarc(0,0,d.ro,sa0,sa1,false); shp.absarc(0,0,70,sa1,sa0,true);
+   const g=new THREE.Mesh(new THREE.ExtrudeGeometry(shp,{depth:d.h,bevelEnabled:false,curveSegments:64}),mat(0x1c1c22,{roughness:.5})); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);});
+ const can=new THREE.Mesh(new THREE.CylinderGeometry(5,4.4,13,20),mat(0x9aa0a6,{metalness:.9,roughness:.35})); can.position.copy(pol(PI+0.36,87,22+6.5)); s.add(can);
+ const lid2=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,1.2,20),mat(0x9aa0a6,{metalness:.9,roughness:.35})); lid2.position.copy(pol(PI+0.36,87,22+13.6)); s.add(lid2);
+ // roof-access ladder on the facade (decoration now; the cables run in the duct inside the facade)
+ const aL=FAC.aL, brass=mat(0xc9a24a,{metalness:1,roughness:.28}), rL=rO+6.5;
+ const o=new THREE.Vector3(Math.sin(aL),0,Math.cos(aL)), tn=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),o).normalize();
+ for(const sgn of [-1,1]){const P=(rad,y)=>o.clone().multiplyScalar(rad).addScaledVector(tn,sgn*6.5).setY(y);
+   const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P(rL,yB+20),P(rL,yT-20),P(rL,TOP+9),P(rL-3,TOP+14.5),P(rL-9,TOP+14.5),P(rL-12,TOP+9),P(rL-12,TOP+2)],false,'catmullrom',0.2),120,1.4,10,false),brass); rail.castShadow=true; s.add(rail);
+   for(const y of [yB+34,yB+78,yB+118]){const a1=P(rL,y), b1=P(rO+1,y); const d=b1.clone().sub(a1); const br=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,d.length(),6),steel); br.position.copy(a1).addScaledVector(d,.5); br.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); s.add(br);} }
+ for(let y=yB+24;y<yT-2;y+=8.5){const r1=o.clone().multiplyScalar(rL).addScaledVector(tn,-6.5).setY(y), r2=o.clone().multiplyScalar(rL).addScaledVector(tn,6.5).setY(y);
+   const d=r2.clone().sub(r1); const rung=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,d.length(),8),steel); rung.position.copy(r1).addScaledVector(d,.5); rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); s.add(rung);}
+}
+// soft light for the back side
+{const bl=new THREE.SpotLight(0xcfd8ff,view==='rueck'?20000:1500,900,0.5,0.7,1.6); bl.position.set(180,260,-420); bl.target.position.set(0,90,0); s.add(bl,bl.target);}
+
+// --- the invasion continues: alien 2 climbs the glass outside, alien 3 sits on the sign ---
+function voxelAlien(center,uV,upV,nV,px,layers,material){
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(px*.96,px*.96,px*.96),material,220); let c=0; const m=new THREE.Matrix4();
+  const qq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(uV,upV,nV));
+  ALIEN.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='X')return;for(let k=0;k<layers;k++){
+    const p=center.clone().addScaledVector(uV,(i-5)*px).addScaledVector(upV,(3.5-j)*px).addScaledVector(nV,(k-(layers-1)/2)*px);
+    m.compose(p,qq,new THREE.Vector3(1,1,1)); im.setMatrixAt(c++,m);}}));
+  im.count=c; im.castShadow=true; s.add(im); return im; }
+const Y=new THREE.Vector3(0,1,0);
+function frameAt(a,tilt){const o=new THREE.Vector3(Math.sin(a),0,Math.cos(a)); const tan=new THREE.Vector3().crossVectors(Y,o).normalize();
+  const upV=Y.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(tan,Math.sin(tilt)).normalize(); const uV=new THREE.Vector3().crossVectors(upV,o).normalize(); return {o,uV,upV};}
+// alien 2: flat on the outside of the glass, climbing
+const a2=-0.63, y2=TOP-36, f2=frameAt(a2,0.32);
+voxelAlien(f2.o.clone().multiplyScalar(G.ro+1.0).setY(y2),f2.uV,f2.upV,f2.o,1.7,1,alienMat);
+// pixel crumbs on the glass between alien 1 -> alien 2 -> cornice
+{let cs2=21;const rn=()=>{cs2=(cs2*16807)%2147483647;return cs2/2147483647;};
+ const leg=(aA,yA,aB,yB,n)=>{for(let k=1;k<n;k++){const f=k/n, a=aA+(aB-aA)*f+(rn()-.5)*.05, y=yA+(yB-yA)*f+(rn()-.5)*3, fr=frameAt(a,rn()*.6);
+   const sq=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,.5),trailMat); sq.position.copy(fr.o.clone().multiplyScalar(G.ro+.4).setY(y)); sq.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fr.uV,fr.upV,fr.o)); s.add(sq);}};
+ leg(hitA+0.06,hit.y+10,a2,y2-8,6); leg(a2+0.02,y2+8,-0.42,TOP-10,5);}
+// alien 3: on top of the sign, waving
+{const f3=frameAt(0,-0.14); voxelAlien(new THREE.Vector3(-30,TOP+sBase+sH+0.4+4*1.6,sZ-2.75),f3.uV,f3.upV,f3.o,1.6,2,alienMat);}
+// alien 4 climbs the ladder
+{const f4=frameAt(FAC.aL,0.1); voxelAlien(f4.o.clone().multiplyScalar(FAC.r+FAC.t+6.5+2.4).setY(PLINTH+70),f4.uV,f4.upV,f4.o,1.5,2,alienMat);}
+
+// ---------- lights ----------
+s.add(new THREE.HemisphereLight(0x8090b0,0x201810,.35));
+const key=new THREE.SpotLight(0xffffff,9000,700,0.5,0.6,1.6); key.position.set(150,320,260); key.target.position.set(0,60,0); key.castShadow=true; s.add(key,key.target);
+const rimL=new THREE.DirectionalLight(0x8ab8ff,.5); rimL.position.set(-200,200,-200); s.add(rimL);
+
+// ---------- camera ----------
+const cam=new THREE.PerspectiveCamera(30,W/H,1,3000);
+const views={hero:[[-215,222,430],[0,98,5]],front:[[0,130,560],[0,104,0]],dach:[[-150,268,250],[2,180,12]],links:[[-440,205,165],[0,104,0]],rueck:[[215,200,-455],[0,100,0]],automat:[[-95,125,215],[18,62,22]],top:[[0,520,0.01],[0,0,0]],side:[[420,90,0],[0,80,0]],close:[[70,95,150],[-5,85,-20]]};
+if(view==='alien'){const o=new THREE.Vector3(hit.x,0,hit.z).normalize();views.alien=[[-120,125,190],[-25,92,30]];}
+const [cp,ct]=views[view]; cam.position.set(...cp); cam.lookAt(...ct);
+if(view==='top'){cam.fov=26;cam.updateProjectionMatrix();}
+
+if(P.get('solo')==='cab'){
+  const s2=new THREE.Scene(); s2.background=new THREE.Color(0x20232a);
+  s2.add(new THREE.HemisphereLight(0xffffff,0x555560,1.1)); const k2=new THREE.DirectionalLight(0xffffff,2.2); k2.position.set(-60,140,120); s2.add(k2); const f2=new THREE.DirectionalLight(0xbfd0ff,.7); f2.position.set(120,60,-40); s2.add(f2);
+  const g2=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x2c3038,roughness:.9})); g2.rotation.x=-Math.PI/2; s2.add(g2);
+  const mk=(x,ry)=>{const c=cab.clone(true); c.position.set(x,0,0); c.rotation.y=ry; s2.add(c);};
+  mk(-48,0.55); mk(48,Math.PI+0.6);
+  const c2=new THREE.PerspectiveCamera(26,W/H,1,2000); c2.position.set(0,120,330); c2.lookAt(0,46,0); r.toneMappingExposure=1.0; r.render(s2,c2); window.done=true;
+} else {
+const comp=new EffectComposer(r); comp.addPass(new RenderPass(s,cam));
+comp.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),0.9,0.55,0.82)); comp.addPass(new OutputPass());
+comp.render(); console.log(JSON.stringify(window.hitInfo)); window.done=true;
+}
+</script></body></html>

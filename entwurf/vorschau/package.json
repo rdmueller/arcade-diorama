@@ -1,0 +1,12 @@
+{
+  "name": "arcade-diorama-vorschau",
+  "private": true,
+  "description": "Konzept-Vorschau des Dioramas als three.js-Szene",
+  "scripts": {
+    "render": "node render.js hero front rueck dach automat solo"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0",
+    "three": "0.160.0"
+  }
+}

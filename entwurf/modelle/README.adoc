@@ -1,0 +1,22 @@
+= Originalmodelle
+
+Die Vorschau braucht zwei Modelle von Tinkercad.
+Sie liegen nicht im Repository, weil sich ihre Lizenzen nicht prüfen ließen.
+
+. Öffne das Modell bei Tinkercad und exportiere es als OBJ.
+. Entpacke die Datei `tinker.obj` in den passenden Ordner.
+
+[cols="2,3,2"]
+|===
+| Modell | Quelle | Zielordner
+
+| Arcade Wall
+| https://www.tinkercad.com/things/hORPZeBZSxi-arcade-wall
+| `wand/tinker.obj`
+
+| Mini Arcade 3
+| https://www.tinkercad.com/things/5Ux6aG3NIyX-mini-arcade-3
+| `automat/tinker.obj`
+|===
+
+Alles in diesem Ordner außer dieser Datei ist von Git ausgenommen.

@@ -1,0 +1,60 @@
+= Die 3D-Vorschau
+
+Dieser Ordner erzeugt die Vorschaubilder des Dioramas.
+Wand und Automat kommen aus den Originalmodellen, Sockel, Deckel, Rückfassade und Aliens sind in der Szene skizziert.
+
+== Aufbau
+
+[cols="1,3"]
+|===
+| Ordner | Inhalt
+
+| `modelle/`
+| Hierhin gehören die Originalmodelle. Sie liegen nicht im Repository, siehe link:modelle/README.adoc[modelle/README.adoc].
+
+| `skripte/`
+| Python-Skripte, die die Modelle aufbereiten.
+
+| `vorschau/`
+| Die Szene `scene.html` (three.js) und `render.js`, das daraus Bilder macht.
+|===
+
+== Bilder erzeugen
+
+Nötig sind Python 3, Node.js und die beiden Originalmodelle.
+
+[source,bash]
+----
+pip install numpy trimesh shapely mapbox-earcut
+python3 skripte/schriftzug_extrahieren.py modelle/wand/tinker.obj vorschau/erzeugt
+python3 skripte/automat_zusammensetzen.py modelle/automat/tinker.obj vorschau/erzeugt
+
+cd vorschau
+npm install
+npx playwright install chromium
+node render.js hero front rueck dach automat solo
+----
+
+Die Bilder landen in `vorschau/bilder/`.
+Wer die Szene im Browser drehen will, startet in `vorschau/` einen lokalen Webserver und öffnet `scene.html?v=hero`.
+
+== Ansichten
+
+[cols="1,3"]
+|===
+| Name | Ansicht
+
+| `hero` | schräg von vorn links
+| `front` | von vorn
+| `rueck` | Rückseite mit Fassade
+| `dach` | Dach mit Leuchtreklame
+| `automat` | Nahaufnahme des Automaten
+| `links` | von links
+| `top` | von oben
+| `solo` | nur der Automat, von vorn und von hinten
+|===
+
+== Grenzen
+
+Die Vorschau ist eine Skizze.
+Das Licht ist nach Augenmaß gesetzt, druckbare Teile entstehen getrennt im Ordner `druck/`.
