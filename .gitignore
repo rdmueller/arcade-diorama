@@ -1,0 +1,16 @@
+# docToolchain
+build/
+.gradle/
+
+# Vorschau: Abhängigkeiten, erzeugte Modelle und Renderbilder
+node_modules
+entwurf/vorschau/erzeugt/
+entwurf/vorschau/bilder/
+
+# Originalmodelle bleiben lokal (Lizenz nicht geprüft), siehe entwurf/modelle/README.adoc
+entwurf/modelle/*
+!entwurf/modelle/README.adoc
+
+__pycache__/
+*.pyc
+.DS_Store

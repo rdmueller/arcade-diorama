@@ -1,0 +1,4 @@
+= Flynn's Arcade im Glas
+
+Eine Spielhalle im Miniaturformat unter einer Glasglocke: ein spielbarer Mini-Automat vor einer Ziegelwand mit Leuchtschrift.
+Dieses Repository hält Maße, Entwurf, Druckteile und Entscheidungen des Projekts fest.
