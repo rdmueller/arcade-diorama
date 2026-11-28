@@ -1,0 +1,82 @@
+:filename: 10_projekt/20_bestand.adoc
+
+== Bestand und Maße
+
+Drei Teile gibt es schon: das Glas, die Ziegelwand und den Automaten.
+Diese Seite hält ihre Maße fest und nennt bei jedem Wert, woher er stammt.
+Alle Maße sind in Millimetern.
+
+=== Das Glas ist ein Zylinder mit Wulst am Boden
+
+Das Glas stammt von IKEA.
+Es steht im Diorama auf dem Kopf: Die Öffnung steckt im Sockel, der geschlossene Boden bildet die Decke.
+
+[cols="3,1,3"]
+|===
+| Maß | Wert | Herkunft
+
+| Außendurchmesser am offenen Rand | 140 | gemessen
+| Innendurchmesser am offenen Rand | 135 | gemessen
+| Wandstärke | 2,5 | aus beiden Durchmessern gerechnet
+| Durchmesser der Wulst am geschlossenen Ende | 141 | gemessen
+| Höhe | 151 | gemessen
+| Stärke des Glasbodens | etwa 2,5 | geschätzt, noch nicht gemessen
+|===
+
+Ob der Glasboden innen eben ist, ist nicht geprüft.
+
+=== Die Wand ist fertig bemalt und leuchtet
+
+Die Wand ist die „Arcade Wall“ von Tinkercad, gedruckt und von Hand bemalt.
+
+image::wand-vergleich.png[Links der Nachbau der Wand aus dem Modell, rechts das Foto der echten Wand,width=720]
+
+[cols="3,2,3"]
+|===
+| Maß | Wert | Herkunft
+
+| Höhe × Breite | 126 × 114 | gemessen
+| Ziegel | 21 Reihen mit je 10 Ziegeln | aus dem Modell
+| Ziegelgröße | 10 × 5, Raster 11 × 6 | aus dem Modell
+| Bemalung | grau, gelbe Pixelfigur mit schwarzem Auge, roter Punkt | vom Foto abgelesen
+| Schriftzug „ARCADE“ | 83,4 × 21,3 × 5 | aus dem Modell
+| Aufbau des Schriftzugs | U-Rinne aus 11 getrennten Stücken | aus dem Modell
+| Lage des Schriftzugs | etwa 18° schräg, Mitte rund 93 über der Unterkante | vom Foto abgelesen
+| Beleuchtung | 2 LED-Fäden, 3 V, warmweiß | Angabe des Besitzers
+| Stromversorgung heute | 2 Mignon-Batterien auf der Rückseite | Foto
+|===
+
+Der Strom, den die Fäden ziehen, ist noch nicht gemessen.
+
+=== Der Automat ist ein gefalteter Bausatz mit Raspberry Pi
+
+Der Automat ist der „Mini Arcade 3“ von Tinkercad.
+Im Inneren arbeitet ein Raspberry Pi Zero mit MAME.
+
+image::automat-zusammengesetzt.png[Der Automat von vorn und von hinten, aus den Druckteilen zusammengesetzt,width=720]
+
+[cols="3,2,3"]
+|===
+| Maß | Wert | Herkunft
+
+| Breite × Tiefe × Höhe | 34 × 41 × 94 | aus dem Modell zusammengesetzt
+| Bildschirmfenster | 26 × 19,5, Querformat | aus dem Modell
+| Neigung der Bildschirmfläche | etwa 33° nach hinten | aus dem Modell gerechnet
+| Farben | weiß, „ARCADE“ in Regenbogenfarben | Foto
+|===
+
+Front und Rückwand sind im Modell flache Streifen mit Knicklinien.
+Wie sie gefaltet werden, beschreibt xref:../20_entwurf/20_vorschau.adoc[Die Vorschau].
+
+Wie der Automat seinen Strom bekommt, ist noch offen.
+Im Modell sitzt unten ein Block von 29 × 31 × 15, vermutlich ein Akku.
+
+=== Die Originalmodelle liegen nicht in diesem Repository
+
+Beide Modelle stammen von Tinkercad:
+
+* https://www.tinkercad.com/things/hORPZeBZSxi-arcade-wall[Arcade Wall]
+* https://www.tinkercad.com/things/5Ux6aG3NIyX-mini-arcade-3[Mini Arcade 3]
+
+Ihre Lizenzen ließen sich nicht prüfen, weil die Seiten nur mit Anmeldung lesbar sind.
+Deshalb enthält das Repository weder die Modelle noch daraus erzeugte Geometrie, sondern nur die Skripte, die sie verarbeiten.

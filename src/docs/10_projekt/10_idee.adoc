@@ -1,0 +1,63 @@
+:filename: 10_projekt/10_idee.adoc
+
+== Flynn's Arcade unter Glas
+
+Dieses Projekt baut eine Spielhalle im Miniaturformat unter eine Glasglocke.
+Ein spielbarer Mini-Automat steht vor einer Ziegelwand mit Leuchtschrift, im Stil von Flynn's Arcade aus den Tron-Filmen: klassisch, mit Neon und Ziegeln, ohne Tron-Raster.
+
+image::vorschau-gesamt.png[Vorschau des Dioramas von schräg vorn,width=720]
+
+Das Bild ist eine Konzept-Vorschau, kein Foto.
+Wand und Automat darin stammen aus den echten Modellen, alles andere ist Entwurf.
+
+=== Wand und Automat sind fertig, der Rest ist Entwurf
+
+[cols="2,1,4"]
+|===
+| Teil | Stand | Bemerkung
+
+| Ziegelwand mit Schriftzug „ARCADE“
+| fertig
+| Gedruckt, bemalt und mit zwei LED-Fäden bestückt.
+
+| Mini-Automat
+| fertig
+| Gedruckt, mit Raspberry Pi Zero und MAME.
+
+| Glas
+| vorhanden
+| Zylinder von IKEA, wird mit der Öffnung nach unten verwendet.
+
+| Sockel, Deckel, Rückfassade
+| Entwurf
+| Als 3D-Vorschau skizziert, noch nicht konstruiert.
+
+| Testring für die Glasmaße
+| druckfertig
+| Erstes Druckteil, siehe xref:../30_technik/20_druckteile.adoc[Druckteile].
+
+| Elektrik
+| Konzept
+| Siehe xref:../30_technik/10_elektrik.adoc[Elektrik].
+|===
+
+=== Drei Vorgaben begrenzen den Entwurf
+
+Wand und Automat bleiben unverändert.::
+Beide sind fertig.
+Der Entwurf baut um sie herum und klebt nichts an sie.
+
+Gedruckt wird einfarbig.::
+Der Drucker ist ein AnkerMake M5C.
+Farbe kommt durch Bemalen oder durch getrennte Teile.
+
+Ein Schneidplotter ergänzt den Drucker.::
+Ein Cricut Maker 4 schneidet Folien und Aufkleber.
+Ob er auch Acryl gravieren kann, ist noch nicht ausprobiert.
+
+=== So liest du diese Seiten
+
+* xref:20_bestand.adoc[Bestand und Maße] beschreibt, was es schon gibt.
+* xref:../20_entwurf/10_konzept.adoc[Der Entwurf] zeigt, was daraus werden soll.
+* xref:../30_technik/10_elektrik.adoc[Elektrik] und xref:../30_technik/20_druckteile.adoc[Druckteile] beschreiben den Bau.
+* xref:../40_entscheidungen/10_entscheidungen.adoc[Entscheidungen] und xref:../40_entscheidungen/20_offene-fragen.adoc[Offene Fragen] halten fest, was beschlossen ist und was noch fehlt.

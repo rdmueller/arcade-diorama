@@ -1,0 +1,157 @@
+:filename: 30_technik/10_elektrik.adoc
+
+== Ein ESP32 im Sockel steuert alle Lichter
+
+Ein eigener ESP32 schaltet alle Lichter des Dioramas.
+Der Raspberry Pi im Automaten bleibt davon unabhängig und spielt nur MAME.
+Diese Seite beschreibt ein Konzept: Nichts davon ist gebaut oder gemessen.
+
+[plantuml, elektrik-uebersicht, svg]
+----
+@startuml
+skinparam componentStyle rectangle
+skinparam shadowing false
+left to right direction
+
+node "Sockel" {
+  [Netzteil 5 V] as PSU
+  [ESP32] as MCU
+  [Motortreiber\n2 Kanäle] as DRV
+  [2 LED-Ringe\nunter dem Boden] as RINGS
+}
+node "Im Glas" {
+  [LED-Faden 1] as F1
+  [LED-Faden 2] as F2
+  [Automat mit\nRaspberry Pi Zero] as PI
+}
+node "Rückfassade" {
+  [Türlampe\nund Fenster] as FAC
+}
+node "Deckel" {
+  [LED-Band\nim Dachrand] as STRIP
+  [Deckenlicht] as CEIL
+  [2 LED-Zeilen unter\nden Acrylscheiben] as SIGN
+  [Hauptschalter] as SW
+}
+
+PSU --> MCU : 5 V
+PSU --> DRV : 5 V
+PSU ..> PI : 5 V, offen
+MCU --> DRV : 2 × PWM
+DRV --> F1 : Vorwiderstand
+DRV --> F2 : Vorwiderstand
+MCU --> RINGS : Daten
+RINGS --> FAC : Daten
+FAC --> STRIP : Daten
+STRIP --> CEIL
+CEIL --> SIGN
+SW --> MCU : Schaltsignal
+@enduml
+----
+
+=== Die LEDs hängen als eine Kette am ESP32
+
+Alle farbigen Lichter bilden eine einzige Kette mit einer Datenleitung.
+Das setzt adressierbare LEDs voraus, zum Beispiel WS2812.
+Welcher Typ die vorhandenen Ringe sind, ist noch offen.
+
+[cols="3,2,3,2"]
+|===
+| Licht | Ort | Ansteuerung | Stand
+
+| 2 RGB-LED-Ringe in zwei Größen
+| Sockel
+| Datenleitung vom ESP32
+| vorhanden, Typ und Maße unbekannt
+
+| Türlampe und Fenster
+| Rückfassade
+| einzelne LEDs in der Kette
+| geplant
+
+| LED-Band im Dachrand, etwa 47 cm
+| Deckel
+| Kette
+| zu kaufen
+
+| Deckenlicht, LED-Ring mit 16 oder 24 LEDs
+| Deckel
+| Kette
+| zu kaufen
+
+| 2 LED-Zeilen, je etwa 11 cm
+| Deckel
+| Kette
+| zu kaufen
+
+| 2 LED-Fäden im Schriftzug „ARCADE“
+| Wand
+| PWM über einen Treiber
+| vorhanden
+
+| Hauptschalter
+| Deckel
+| Taster an einem Eingang
+| geplant
+|===
+
+Ring und Band müssen derselbe Typ sein wie die vorhandenen Ringe, sonst passen sie nicht in eine Kette.
+
+=== Die LED-Fäden brauchen einen Treiber und Vorwiderstände
+
+Die zwei Fäden laufen mit 3 V und hängen heute an zwei Batterien.
+Ein Pin des ESP32 liefert dafür zu wenig Strom.
+Ein Treiber schaltet deshalb die 5 V des Netzteils, ein Vorwiderstand je Faden begrenzt den Strom.
+
+Vorgeschlagen ist ein Motortreiber DRV8833.
+Er hat zwei Kanäle, genau einen je Faden, und arbeitet laut Datenblatt mit 2,7 bis 10,8 V und 1,5 A je Kanal.
+Mit zwei Kanälen können zwei Abschnitte des Schriftzugs unabhängig flackern.
+
+....
+5 V ──[ R ]── Faden ──┐
+                      │  Treiber, ein Kanal
+ESP32-Pin (PWM) ──────┤
+GND ──────────────────┘
+....
+
+Der Widerstand ergibt sich aus dem Strom des Fadens:
+
+....
+R = (5 V − 3 V) / Strom
+....
+
+Bei 100 mA wären das 20 Ω, gewählt würde der nächste Normwert 22 Ω mit 0,5 W.
+Das ist ein Rechenbeispiel.
+Der wirkliche Strom der Fäden ist noch nicht gemessen, und der Treiber verliert selbst etwas Spannung.
+
+Der Widerstand bleibt auch mit PWM nötig.
+PWM senkt nur die mittlere Helligkeit, nicht die Spannung der einzelnen Pulse.
+
+Als Alternative taugt je Faden ein „Adafruit MOSFET Driver“ (Produktnummer 5648).
+Er verträgt laut Hersteller 3 bis 30 V, schaltet mit Signalen ab etwa 3 V und trägt 1,5 A dauernd.
+
+Der Umbau ersetzt den Batteriehalter auf der Rückseite der Wand durch ein Kabel.
+Die Vorderseite bleibt unberührt.
+Ob dieser Eingriff erlaubt ist, steht bei den xref:../40_entscheidungen/20_offene-fragen.adoc[offenen Fragen].
+
+=== Vier Litzen führen durch die Rückfassade in den Deckel
+
+Zum Deckel laufen 5 V, Masse, die Datenleitung und das Signal des Hauptschalters.
+Ein vierpoliger Stecker im Dachrand trennt den Deckel von der Fassade.
+
+=== Netzteil und Firmware sind noch nicht festgelegt
+
+Netzteil::
+Ein Netzteil mit 5 V versorgt LEDs und ESP32.
+3 A sind eine erste Schätzung, nachgerechnet ist sie nicht.
+Sie hängt von der Zahl der LEDs ab und davon, ob auch der Automat daran hängt.
+
+Firmware::
+Für den Anfang bietet sich WLED an, es bringt Effekte, eine Web-Oberfläche und einen Tastereingang mit.
+Ob WLED die zwei PWM-Kanäle für die Fäden neben der LED-Kette verwaltet, ist nicht geprüft.
+Für die Choreografie beim Einschalten kann eigene Firmware nötig werden.
+
+=== Quellen
+
+* https://www.ti.com/product/DRV8833[Texas Instruments: DRV8833]
+* https://learn.adafruit.com/adafruit-mosfet-driver[Adafruit: MOSFET Driver, Anleitung]

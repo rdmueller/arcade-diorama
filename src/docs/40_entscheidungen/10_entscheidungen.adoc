@@ -1,0 +1,74 @@
+:filename: 40_entscheidungen/10_entscheidungen.adoc
+
+== Was entschieden ist
+
+Diese Seite hält die Entscheidungen des Projekts fest, jede mit ihrem Grund.
+Darunter steht, was verworfen wurde, damit niemand dieselben Wege zweimal geht.
+
+=== Zehn Entscheidungen tragen den Entwurf
+
+[cols="1,4,5"]
+|===
+| Nr. | Entscheidung | Grund
+
+| 1
+| Der Stil ist Flynn's Arcade, klassisch.
+| Ziegel und Neon passen zu dem, was schon gebaut ist. Ein Tron-Raster hätte alles umgefärbt.
+
+| 2
+| Das Glas steht mit der Öffnung nach unten.
+| So war es von Anfang an gedacht. Der geschlossene Boden wird zur Decke.
+
+| 3
+| Wand und Automat bleiben unverändert.
+| Beide sind fertig. Der Entwurf baut um sie herum.
+
+| 4
+| Der Schriftzug „ARCADE“ bleibt an der Wand, „FLYNN'S“ kommt aufs Dach.
+| Die Wand ist fertig, das Dach bietet Platz für eine Leuchtreklame.
+
+| 5
+| „FLYNN'S“ entsteht aus gravierten Acrylscheiben.
+| LED-Fäden lassen sich schwer in Buchstaben legen. Die Gravur ist noch nicht ausprobiert.
+
+| 6
+| Der Strom zum Deckel läuft außen am Glas durch eine Rückfassade.
+| Das Glas bekommt keine Löcher. Die Fassade steht dort, wo die Wand den Blick ohnehin verdeckt.
+
+| 7
+| Das Licht im Deckel ist verdeckt eingebaut.
+| Mit Strom im Deckel braucht es keine Teile mehr innen im Glas.
+
+| 8
+| Ein eigener ESP32 steuert das Licht.
+| Der Raspberry Pi im Automaten bleibt unangetastet.
+
+| 9
+| Die Originalmodelle liegen nicht im Repository.
+| Ihre Lizenzen ließen sich nicht prüfen. Verlinkt sind sie unter xref:../10_projekt/20_bestand.adoc[Bestand und Maße].
+
+| 10
+| Die Dokumentation entsteht mit docToolchain v4 und erscheint als GitHub-Seite.
+| So bleiben Maße, Entwurf und Entscheidungen an einem Ort und unter Versionskontrolle.
+|===
+
+=== Fünf Ideen sind verworfen
+
+Tron-Raster als Boden mit Linien in Cyan::
+Der Stil hat sich zu Flynn's Arcade geändert.
+Geblieben ist ein leuchtender Arcade-Teppich.
+
+Strom durch den Glasboden per Spulenpaar, Deckenplatte an Magneten::
+Die Lösung war ungeprüft und umständlich.
+Die Rückfassade führt den Strom einfacher.
+
+„FLYNN'S“ aus LED-Fäden auf einem Gittergerüst::
+Die Fäden haben feste Längen und lassen sich schlecht in Buchstaben biegen.
+
+Eine Nase in der Glasnut gegen das Verdrehen::
+Das Glas hat keine Kerbe, an der eine Nase greifen könnte.
+Ein Tropfen Silikon in der Nut hält es.
+
+Ein Treiber mit acht Kanälen für den Schriftzug „ARCADE“::
+Der Schriftzug besteht aus nur zwei Fäden.
+Zwei Kanäle reichen.

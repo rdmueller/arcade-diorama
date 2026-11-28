@@ -1,0 +1,76 @@
+:filename: 30_technik/20_druckteile.adoc
+
+== Der Testring prüft die Glasmaße vor dem großen Druck
+
+Sockel und Deckel müssen genau auf das Glas passen.
+Ein dünner Testring prüft deshalb zuerst drei Maße, bevor die großen Teile gedruckt werden.
+Er ist das einzige druckfertige Teil.
+
+=== Ein Ring prüft drei Maße
+
+Der Ring misst 145,8 im Durchmesser, ist 6,8 hoch und braucht etwa 11 cm³ Material.
+Alle Maße sind in Millimetern.
+
+image::testring-anleitung.png[Schnitt durch den Testring mit dem Glas in beiden Lagen,width=760]
+
+[cols="1,3,2,2"]
+|===
+| Maß | Was es prüft | Ring | Glas
+
+| A
+| Die Innenlippe passt in den offenen Glasrand.
+| Ø 134,2
+| innen Ø 135
+
+| B
+| Die untere Stufe nimmt den offenen Rand auf.
+| Ø 140,8
+| außen Ø 140
+
+| C
+| Die obere Stufe passt über die Wulst am geschlossenen Ende.
+| Ø 141,8
+| Wulst Ø 141
+|===
+
+Gut ist der Sitz, wenn das Glas ohne Druck hineingleitet und kaum wackelt.
+Je Seite sind 0,4 Luft eingeplant.
+
+=== Die Dateien liegen im Ordner `druck/testring`
+
+* https://github.com/rdmueller/arcade-diorama/blob/main/druck/testring/testring_glas.stl[`testring_glas.stl`] ist die Druckdatei.
+* https://github.com/rdmueller/arcade-diorama/blob/main/druck/testring/testring_glas.scad[`testring_glas.scad`] ist die Quelle für OpenSCAD.
+
+Klemmt oder wackelt ein Maß, ändert man in der Quelle den Parameter `spiel` oder den betroffenen Durchmesser und erzeugt die Druckdatei neu:
+
+[source,bash]
+----
+openscad -o testring_glas.stl testring_glas.scad
+----
+
+=== Die großen Teile warten auf Maße und Antworten
+
+[cols="2,4,3"]
+|===
+| Teil | Aufgabe | Wartet auf
+
+| Sockel
+| Trägt das Glas, enthält ESP32 und LED-Ringe, hat die Eingangstreppe.
+| Maße der LED-Ringe, Ergebnis A und B
+
+| Deckel
+| Greift über die Wulst, enthält LED-Band, Deckenlicht und Hauptschalter.
+| Ergebnis C, Maße von LED-Band und Ring
+
+| Rückfassade
+| Verbindet Sockel und Deckel, führt die Kabel.
+| Sockel und Deckel
+
+| Schiene für die Acrylscheiben
+| Hält die Leuchtreklame und die LED-Zeilen.
+| Gravurversuch auf Acryl
+
+| Aliens
+| Zwei Hälften für das Alien im Glas, weitere für Glas, Leiter und Dach.
+| Entscheidung zur Anordnung
+|===
